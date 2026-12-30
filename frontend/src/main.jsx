@@ -41,13 +41,15 @@ function App() {
   const load = useCallback(async () => {
     try {
       const userIdIsValid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId);
-      const [eventsResult, usersResult, registrationsResult] = await Promise.allSettled([
+      const [eventsResponse, usersResponse, registrationsResponse] = await Promise.all([
         api('/api/events'),
-        api('/api/users'),
-        userIdIsValid ? api(`/api/me/registrations?user_id=${encodeURIComponent(userId)}`) : Promise.resolve([]),
+        api('/api/users').catch(() => []),
+        userIdIsValid
+          ? api(`/api/me/registrations?user_id=${encodeURIComponent(userId)}`)
+            .then(data => ({ ok: true, data }), error => ({ ok: false, error }))
+          : Promise.resolve({ ok: true, data: [] }),
       ]);
-      if (eventsResult.status === 'rejected') throw eventsResult.reason;
-      const eventList = Array.isArray(eventsResult.value) ? eventsResult.value : [];
+      const eventList = Array.isArray(eventsResponse) ? eventsResponse : [];
       setEvents(eventList);
       const rosterResults = await Promise.allSettled(eventList.map(event => api(`/api/events/${event.id}/registrations`)));
       const cachedRoster = cacheGet('cc_cache_roster', {});
@@ -56,12 +58,12 @@ function App() {
         if (result.status === 'fulfilled') nextRoster[eventList[index].id] = Array.isArray(result.value) ? result.value : [];
       });
       setRoster(nextRoster);
-      if (registrationsResult.status === 'fulfilled') setMyRegs(Array.isArray(registrationsResult.value) ? registrationsResult.value : []);
-      const apiUsers = usersResult.status === 'fulfilled' && Array.isArray(usersResult.value) ? usersResult.value : [];
+      if (registrationsResponse.ok) setMyRegs(Array.isArray(registrationsResponse.data) ? registrationsResponse.data : []);
+      const apiUsers = Array.isArray(usersResponse) ? usersResponse : [];
       const rosterUsers = Object.values(nextRoster).flat().map(row => row.users).filter(Boolean);
       const uniqueUsers = new Map([...cacheGet('cc_cache_users', []), ...apiUsers, ...rosterUsers].filter(person => person.id).map(person => [String(person.id), person]));
       setUsers([...uniqueUsers.values()]);
-      if (registrationsResult.status === 'rejected') setError(registrationsResult.reason.message);
+      if (!registrationsResponse.ok) setError(registrationsResponse.error.message);
       else setError('');
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
