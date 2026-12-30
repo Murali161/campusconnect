@@ -16,6 +16,8 @@ venv/
 .aider-desk/
 skills-lock.json
 .dist/
+frontend/node_modules/
+frontend/dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

@@ -2,6 +2,8 @@
 
 A Flask API backed by Supabase. The API exposes events and event registrations.
 
+The React frontend lives in `frontend/`; see [frontend/README.md](frontend/README.md) for local setup.
+
 ## API routes
 
 | Method | Route | Purpose |
@@ -9,7 +11,11 @@ A Flask API backed by Supabase. The API exposes events and event registrations.
 | `GET` | `/` | Health check |
 | `GET` | `/api/events` | Browse events |
 | `GET` | `/api/events/<id>` | Get event details |
+| `POST` | `/api/events` | Create an event |
+| `PATCH` | `/api/events/<id>` | Edit or close/reopen an event |
+| `DELETE` | `/api/events/<id>` | Delete an event |
 | `POST` | `/api/registrations` | Create a registration |
+| `DELETE` | `/api/registrations` | Deregister a user from an event |
 | `GET` | `/api/me/registrations?user_id=<uuid>` | List a user's registrations |
 | `GET` | `/api/events/<id>/registrations` | List event registrations |
 
